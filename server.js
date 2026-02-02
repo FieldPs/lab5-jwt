@@ -4,8 +4,8 @@ import cors from "cors";
 import morgan from "morgan";
 import cookieParser from "cookie-parser";
 import "dotenv/config";
-import { register, login, getUsers, updateUser } from "./controllers/authController.js";
-import { protect } from "./middlewares/authMiddleware.js";
+import { register, login, getUsers, updateUser, deleteUser } from "./controllers/authController.js";
+import { protect, restrictTo } from "./middlewares/authMiddleware.js";
 
 const app = express();
 const PORT = process.env.PORT;
@@ -39,6 +39,9 @@ app.get("/api/me", protect, (req, res) => {
     },
   });
 });
+
+// Admin Only Routes (ต้องเป็น admin หรือ superadmin)
+app.delete("/api/users/:id", protect, restrictTo("admin"), deleteUser);
 
 // Start server
 app.listen(PORT, () => {

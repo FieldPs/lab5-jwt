@@ -5,6 +5,11 @@ const userSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true, lowercase: true },
   password: { type: String, required: true, select: false }, // select: false ทำให้ password ไม่ถูกส่งออกเวลา query
   passwordChangedAt: { type: Date }, // สำหรับ JWT password change validation
+  role: {
+    type: String,
+    enum: ["user", "editor", "admin", "superadmin"],
+    default: "user",
+  },
 });
 
 // Mongoose Middleware: Hash password ก่อน save

@@ -7,7 +7,7 @@ const JWT_EXPIRES_IN = "15m";
 // POST /api/register - Register a new user
 export const register = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, role } = req.body;
 
     // Validation
     if (!email || !password) {
@@ -18,7 +18,7 @@ export const register = async (req, res) => {
     }
 
     // Create user (password จะถูก hash อัตโนมัติใน pre-save middleware)
-    const user = new User({ email, password });
+    const user = new User({ email, password, role });
     await user.save();
 
     // ส่ง response โดยไม่รวม password
@@ -28,6 +28,7 @@ export const register = async (req, res) => {
       data: {
         _id: user._id,
         email: user.email,
+        role: user.role,
       },
     });
   } catch (err) {
@@ -144,5 +145,24 @@ export const updateUser = async (req, res) => {
       message = err.message;
     }
     res.status(400).json({ status: "error", message });
+  }
+};
+
+// DELETE /api/users/:id - Delete user (Admin only)
+export const deleteUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const user = await User.findByIdAndDelete(id);
+    if (!user) {
+      return res.status(404).json({ status: "error", message: "User not found" });
+    }
+
+    res.json({
+      status: "success",
+      message: "User deleted successfully",
+    });
+  } catch (err) {
+    res.status(500).json({ status: "error", message: err.message });
   }
 };

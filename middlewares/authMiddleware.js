@@ -71,3 +71,33 @@ export const protect = async (req, res, next) => {
     res.status(500).json({ status: "error", message: err.message });
   }
 };
+
+// Role Hierarchy: superadmin > admin > editor > user
+const ROLE_HIERARCHY = {
+  superadmin: ["superadmin", "admin", "editor", "user"],
+  admin: ["admin", "editor", "user"],
+  editor: ["editor", "user"],
+  user: ["user"],
+};
+
+// restrictTo Middleware Factory - รับ roles เป็น parameter
+export const restrictTo = (...roles) => {
+  return (req, res, next) => {
+    const userRole = req.user.role;
+
+    // superadmin สามารถเข้าถึงได้ทุก route โดยไม่ต้องใส่ชื่อใน restrictTo
+    if (userRole === "superadmin") {
+      return next();
+    }
+
+    // ตรวจสอบว่า user มี role ที่อยู่ใน roles ที่กำหนดหรือไม่
+    if (!roles.includes(userRole)) {
+      return res.status(403).json({
+        status: "error",
+        message: "You do not have permission to perform this action.",
+      });
+    }
+
+    next();
+  };
+};
