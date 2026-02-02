@@ -31,6 +31,7 @@ app.patch("/api/users/:id", updateUser);
 
 // Protected Routes (ต้อง login ก่อนถึงจะเข้าถึงได้)
 app.get("/api/me", protect, (req, res) => {
+  console.log("C4 Test - req.user:", req.user); // ทดสอบ Decoded Payload Injection
   res.json({
     status: "success",
     data: {
