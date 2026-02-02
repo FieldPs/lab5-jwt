@@ -85,12 +85,17 @@ export const restrictTo = (...roles) => {
   return (req, res, next) => {
     const userRole = req.user.role;
 
+    // C2: admin คือพระเจ้าของระบบ เข้าได้ทุกที่โดยไม่ต้องระบุชื่อในทุก Route
+    if (userRole === "admin") {
+      return next();
+    }
+
     // superadmin สามารถเข้าถึงได้ทุก route โดยไม่ต้องใส่ชื่อใน restrictTo
     if (userRole === "superadmin") {
       return next();
     }
 
-    // ตรวจสอบว่า user มี role ที่อยู่ใน roles ที่กำหนดหรือไม่
+    // C3: ตรวจสอบว่า user มี role ที่อยู่ใน allowedRoles หรือไม่
     if (!roles.includes(userRole)) {
       return res.status(403).json({
         status: "error",

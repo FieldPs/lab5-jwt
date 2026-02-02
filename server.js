@@ -40,6 +40,21 @@ app.get("/api/me", protect, (req, res) => {
   });
 });
 
+// ===== RBAC Test Routes =====
+
+// C1. The Forbidden Test - เฉพาะ editor เท่านั้น
+app.get("/api/editor-only", protect, restrictTo("editor"), (req, res) => {
+  res.json({ status: "success", message: "Welcome, Editor!" });
+});
+
+// C2. The Hierarchy Test - เฉพาะ editor แต่ admin ต้องเข้าได้ด้วย
+// (admin เข้าได้เพราะ hierarchy check ใน restrictTo)
+
+// C3. Multiple Roles Test - ทั้ง editor และ manager เข้าได้
+app.get("/api/editor-manager", protect, restrictTo("editor", "manager"), (req, res) => {
+  res.json({ status: "success", message: "Welcome, Editor or Manager!" });
+});
+
 // Admin Only Routes (ต้องเป็น admin หรือ superadmin)
 app.delete("/api/users/:id", protect, restrictTo("admin"), deleteUser);
 
