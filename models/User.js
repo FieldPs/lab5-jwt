@@ -4,6 +4,7 @@ import bcrypt from "bcrypt";
 const userSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true, lowercase: true },
   password: { type: String, required: true, select: false }, // select: false ทำให้ password ไม่ถูกส่งออกเวลา query
+  passwordChangedAt: { type: Date }, // สำหรับ JWT password change validation
 });
 
 // Mongoose Middleware: Hash password ก่อน save
@@ -13,6 +14,11 @@ userSchema.pre("save", async function () {
 
   // Hash password ด้วย bcrypt (Salt Round = 12)
   this.password = await bcrypt.hash(this.password, 12);
+
+  // Set passwordChangedAt (ถ้าไม่ใช่ document ใหม่)
+  if (!this.isNew) {
+    this.passwordChangedAt = Date.now() - 1000; // -1s เพื่อให้ token ที่ออกหลังจากนี้ valid
+  }
 });
 
 // Instance Method: เปรียบเทียบ password ที่ส่งมากับ hash ใน database

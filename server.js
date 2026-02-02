@@ -5,6 +5,7 @@ import morgan from "morgan";
 import cookieParser from "cookie-parser";
 import "dotenv/config";
 import { register, login, getUsers, updateUser } from "./controllers/authController.js";
+import { protect } from "./middlewares/authMiddleware.js";
 
 const app = express();
 const PORT = process.env.PORT;
@@ -27,6 +28,16 @@ app.post("/api/register", register);
 app.post("/api/login", login);
 app.get("/api/users", getUsers);
 app.patch("/api/users/:id", updateUser);
+
+// Protected Routes (ต้อง login ก่อนถึงจะเข้าถึงได้)
+app.get("/api/me", protect, (req, res) => {
+  res.json({
+    status: "success",
+    data: {
+      user: req.user,
+    },
+  });
+});
 
 // Start server
 app.listen(PORT, () => {
