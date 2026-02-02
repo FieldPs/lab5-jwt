@@ -1,0 +1,34 @@
+import express from "express";
+import mongoose from "mongoose";
+import cors from "cors";
+import morgan from "morgan";
+import cookieParser from "cookie-parser";
+import "dotenv/config";
+import { register, login, getUsers, updateUser } from "./controllers/authController.js";
+
+const app = express();
+const PORT = process.env.PORT;
+const MONGO_URI = process.env.MONGO_URI;
+
+// Connect to MongoDB
+mongoose
+  .connect(MONGO_URI)
+  .then(() => console.log("Connected to MongoDB"))
+  .catch((err) => console.error("MongoDB connection error:", err));
+
+// Middleware
+app.use(cors());
+app.use(morgan("dev"));
+app.use(express.json());
+app.use(cookieParser());
+
+// Routes
+app.post("/api/register", register);
+app.post("/api/login", login);
+app.get("/api/users", getUsers);
+app.patch("/api/users/:id", updateUser);
+
+// Start server
+app.listen(PORT, () => {
+  console.log(`Server is running on port ${PORT}`);
+});
