@@ -4,6 +4,12 @@ import jwt from "jsonwebtoken";
 const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_EXPIRES_IN = "15m";
 
+// Token Blacklist (ใช้เก็บ token ที่ logout แล้ว)
+export const tokenBlacklist = new Set();
+
+// Helper: หน่วงเวลา (Login Delay)
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 // POST /api/register - Register a new user
 export const register = async (req, res) => {
   try {
@@ -64,6 +70,8 @@ export const login = async (req, res) => {
     // Find user and include password field
     const user = await User.findOne({ email }).select("+password");
     if (!user) {
+      // Login Delay: หน่วงเวลา 2 วินาทีเมื่อ login ผิด
+      await delay(2000);
       return res.status(401).json({
         status: "error",
         message: "Invalid email or password",
@@ -73,6 +81,8 @@ export const login = async (req, res) => {
     // Check password using instance method
     const isPasswordCorrect = await user.correctPassword(password);
     if (!isPasswordCorrect) {
+      // Login Delay: หน่วงเวลา 2 วินาทีเมื่อ login ผิด
+      await delay(2000);
       return res.status(401).json({
         status: "error",
         message: "Invalid email or password",
@@ -95,6 +105,37 @@ export const login = async (req, res) => {
     res.json({
       status: "success",
       message: "Login successful",
+    });
+  } catch (err) {
+    res.status(500).json({ status: "error", message: err.message });
+  }
+};
+
+// POST /api/logout - Logout and invalidate token
+export const logout = (req, res) => {
+  try {
+    // ดึง token จาก cookie หรือ header
+    let token;
+    if (req.headers.authorization?.startsWith("Bearer")) {
+      token = req.headers.authorization.split(" ")[1];
+    } else if (req.cookies.jwt) {
+      token = req.cookies.jwt;
+    }
+
+    // เพิ่ม token เข้า blacklist
+    if (token) {
+      tokenBlacklist.add(token);
+    }
+
+    // ลบ cookie
+    res.cookie("jwt", "", {
+      httpOnly: true,
+      expires: new Date(0), // หมดอายุทันที
+    });
+
+    res.json({
+      status: "success",
+      message: "Logged out successfully",
     });
   } catch (err) {
     res.status(500).json({ status: "error", message: err.message });

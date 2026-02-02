@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
+import { tokenBlacklist } from "../controllers/authController.js";
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
@@ -18,6 +19,14 @@ export const protect = async (req, res, next) => {
       return res.status(401).json({
         status: "error",
         message: "You are not logged in. Please log in to get access.",
+      });
+    }
+
+    // 1.5 ตรวจสอบว่า Token อยู่ใน Blacklist หรือไม่ (Replay Attack Prevention)
+    if (tokenBlacklist.has(token)) {
+      return res.status(401).json({
+        status: "error",
+        message: "This token has been invalidated. Please log in again.",
       });
     }
 

@@ -3,8 +3,9 @@ import mongoose from "mongoose";
 import cors from "cors";
 import morgan from "morgan";
 import cookieParser from "cookie-parser";
+import rateLimit from "express-rate-limit";
 import "dotenv/config";
-import { register, login, getUsers, updateUser, deleteUser } from "./controllers/authController.js";
+import { register, login, logout, getUsers, updateUser, deleteUser } from "./controllers/authController.js";
 import { protect, restrictTo } from "./middlewares/authMiddleware.js";
 
 const app = express();
@@ -23,9 +24,22 @@ app.use(morgan("dev"));
 app.use(express.json());
 app.use(cookieParser());
 
+// Rate Limiting สำหรับ Login (5 ครั้งต่อ 15 นาทีต่อ IP)
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 นาที
+  max: 5, // จำกัด 5 ครั้งต่อ IP
+  message: {
+    status: "error",
+    message: "Too many login attempts, please try again after 15 minutes.",
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 // Routes
 app.post("/api/register", register);
-app.post("/api/login", login);
+app.post("/api/login", loginLimiter, login); // ใช้ rate limiter
+app.post("/api/logout", protect, logout); // Logout route
 app.get("/api/users", getUsers);
 app.patch("/api/users/:id", updateUser);
 
